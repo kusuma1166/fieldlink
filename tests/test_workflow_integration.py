@@ -44,6 +44,9 @@ def test_deployment_bootstrap_seeds_once_and_creates_admin(monkeypatch):
     with override_settings(DEMO_USERS_ENABLED=False):
         call_command("bootstrap_deployment")
         initial_entry_count = ProgressEntry.objects.count()
+        administrator = get_user_model().objects.get(username="deploy-admin")
+        administrator.set_password("stale-password")
+        administrator.save(update_fields=["password"])
         call_command("bootstrap_deployment")
 
     User = get_user_model()

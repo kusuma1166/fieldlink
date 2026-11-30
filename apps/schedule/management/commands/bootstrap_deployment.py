@@ -33,6 +33,9 @@ class Command(BaseCommand):
         if administrator is not None:
             if not administrator.is_superuser:
                 raise CommandError(f"User {username!r} exists but is not a superuser.")
+            if not administrator.check_password(password):
+                administrator.set_password(password)
+                administrator.save(update_fields=["password"])
             return
 
         User.objects.create_superuser(username, email, password)
