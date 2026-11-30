@@ -27,6 +27,8 @@ services:
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
         value: .onrender.com
+      - key: DEMO_ACCOUNT_PASSWORD
+        value: fieldlink123
       - key: DJANGO_SUPERUSER_USERNAME
         value: admin
       - key: DJANGO_SUPERUSER_EMAIL

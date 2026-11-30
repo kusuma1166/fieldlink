@@ -29,6 +29,15 @@ class Command(BaseCommand):
             call_command("seed_demo")
 
         User = get_user_model()
+        if settings.DEMO_ACCOUNT_PASSWORD:
+            for demo_username in ("site_engineer", "planner"):
+                demo_user = User.objects.filter(username=demo_username).first()
+                if demo_user is None:
+                    raise CommandError(f"Demo account {demo_username!r} is missing.")
+                if not demo_user.check_password(settings.DEMO_ACCOUNT_PASSWORD):
+                    demo_user.set_password(settings.DEMO_ACCOUNT_PASSWORD)
+                    demo_user.save(update_fields=["password"])
+
         administrator = User.objects.filter(username=username).first()
         if administrator is not None:
             if not administrator.is_superuser:

@@ -54,7 +54,7 @@ Operational routes enforce `@login_required` and Django Group role checks (`/acc
 | `planner` | `fieldlink123` | Planner | Capture + confirm/reject review links, import schedules, simulate day |
 | `admin` | `admin123` | Project Manager (Superuser) | Full access + Django Admin |
 
-These credentials are for local development only. Production seeding creates unusable passwords for the demo engineer and planner accounts.
+The quick-login buttons are shown only when demo-account access is enabled. The Render Blueprint enables the public `site_engineer` and `planner` demo accounts with `fieldlink123`; they use synthetic demo data. The production `admin` superuser remains protected by its generated Render password and is not included as a quick-login button.
 
 ## Configuration
 

@@ -11,22 +11,28 @@ from apps.schedule.models import Activity, Project
 
 
 def test_login_only_displays_demo_credentials_when_enabled(client):
-    with override_settings(DEMO_USERS_ENABLED=True):
-        demo_response = client.get(reverse("login"))
-    assert b"Quick Workspace Accounts" in demo_response.content
-    assert b"admin123" in demo_response.content
+    with override_settings(DEMO_USERS_ENABLED=True, DEMO_ACCOUNT_PASSWORD="fieldlink123"):
+        local_response = client.get(reverse("login"))
+    assert b"Quick Workspace Accounts" in local_response.content
+    assert b"admin123" in local_response.content
 
-    with override_settings(DEMO_USERS_ENABLED=False):
-        production_response = client.get(reverse("login"))
+    with override_settings(DEMO_USERS_ENABLED=False, DEMO_ACCOUNT_PASSWORD="fieldlink123"):
+        production_demo_response = client.get(reverse("login"))
 
-    assert production_response.status_code == 200
-    assert b"Quick Workspace Accounts" not in production_response.content
-    assert b"admin123" not in production_response.content
+    assert production_demo_response.status_code == 200
+    assert b"Quick Workspace Accounts" in production_demo_response.content
+    assert b"site_engineer" in production_demo_response.content
+    assert b"planner" in production_demo_response.content
+    assert b"admin123" not in production_demo_response.content
+
+    with override_settings(DEMO_USERS_ENABLED=False, DEMO_ACCOUNT_PASSWORD=""):
+        secure_response = client.get(reverse("login"))
+    assert b"Quick Workspace Accounts" not in secure_response.content
 
 
 @pytest.mark.django_db(transaction=True)
 def test_production_seed_demo_does_not_create_shared_passwords():
-    with override_settings(DEMO_USERS_ENABLED=False):
+    with override_settings(DEMO_USERS_ENABLED=False, DEMO_ACCOUNT_PASSWORD=""):
         call_command("seed_demo")
 
     User = get_user_model()
@@ -36,23 +42,38 @@ def test_production_seed_demo_does_not_create_shared_passwords():
 
 
 @pytest.mark.django_db(transaction=True)
+def test_production_seed_demo_sets_configured_demo_password():
+    with override_settings(DEMO_USERS_ENABLED=False, DEMO_ACCOUNT_PASSWORD="fieldlink123"):
+        call_command("seed_demo")
+
+    User = get_user_model()
+    assert not User.objects.filter(username="admin").exists()
+    for username in ("site_engineer", "planner"):
+        assert User.objects.get(username=username).check_password("fieldlink123")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_deployment_bootstrap_seeds_once_and_creates_admin(monkeypatch):
     monkeypatch.setenv("DJANGO_SUPERUSER_USERNAME", "deploy-admin")
     monkeypatch.setenv("DJANGO_SUPERUSER_EMAIL", "deploy-admin@example.com")
     monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "generated-test-password")
 
-    with override_settings(DEMO_USERS_ENABLED=False):
+    with override_settings(DEMO_USERS_ENABLED=False, DEMO_ACCOUNT_PASSWORD="fieldlink123"):
         call_command("bootstrap_deployment")
         initial_entry_count = ProgressEntry.objects.count()
         administrator = get_user_model().objects.get(username="deploy-admin")
         administrator.set_password("stale-password")
         administrator.save(update_fields=["password"])
+        demo_user = get_user_model().objects.get(username="site_engineer")
+        demo_user.set_password("stale-demo-password")
+        demo_user.save(update_fields=["password"])
         call_command("bootstrap_deployment")
 
     User = get_user_model()
     administrator = User.objects.get(username="deploy-admin")
     assert administrator.is_superuser
     assert administrator.check_password("generated-test-password")
+    assert User.objects.get(username="site_engineer").check_password("fieldlink123")
     assert Project.objects.count() == 1
     assert ProgressEntry.objects.count() == initial_entry_count
 

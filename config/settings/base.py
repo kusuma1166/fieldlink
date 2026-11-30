@@ -26,6 +26,7 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-insecure-change-me-in-product
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 DEMO_USERS_ENABLED = env.bool("DEMO_USERS_ENABLED", default=True)
+DEMO_ACCOUNT_PASSWORD = env("DEMO_ACCOUNT_PASSWORD", default="")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

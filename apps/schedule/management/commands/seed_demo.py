@@ -98,9 +98,9 @@ class Command(BaseCommand):
             username="site_engineer",
             defaults={"first_name": "Rohan", "last_name": "Patil"},
         )
-        if created:
-            if settings.DEMO_USERS_ENABLED:
-                engineer.set_password("fieldlink123")
+        if created or settings.DEMO_ACCOUNT_PASSWORD:
+            if settings.DEMO_ACCOUNT_PASSWORD:
+                engineer.set_password(settings.DEMO_ACCOUNT_PASSWORD)
             else:
                 engineer.set_unusable_password()
             engineer.save()
@@ -110,9 +110,9 @@ class Command(BaseCommand):
             username="planner",
             defaults={"first_name": "Meera", "last_name": "Deshmukh"},
         )
-        if p_created:
-            if settings.DEMO_USERS_ENABLED:
-                planner.set_password("fieldlink123")
+        if p_created or settings.DEMO_ACCOUNT_PASSWORD:
+            if settings.DEMO_ACCOUNT_PASSWORD:
+                planner.set_password(settings.DEMO_ACCOUNT_PASSWORD)
             else:
                 planner.set_unusable_password()
             planner.save()
