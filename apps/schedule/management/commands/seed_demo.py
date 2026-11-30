@@ -90,7 +90,7 @@ class Command(BaseCommand):
             Group.objects.get_or_create(name=group_name)
 
         User = get_user_model()
-        if not User.objects.filter(username="admin").exists():
+        if settings.DEMO_USERS_ENABLED and not User.objects.filter(username="admin").exists():
             admin_user = User.objects.create_superuser("admin", "admin@fieldlink.local", "admin123")
             admin_user.groups.add(Group.objects.get(name="Project Manager"))
 
@@ -99,7 +99,10 @@ class Command(BaseCommand):
             defaults={"first_name": "Rohan", "last_name": "Patil"},
         )
         if created:
-            engineer.set_password("fieldlink123")
+            if settings.DEMO_USERS_ENABLED:
+                engineer.set_password("fieldlink123")
+            else:
+                engineer.set_unusable_password()
             engineer.save()
         engineer.groups.add(Group.objects.get(name="Site Engineer"))
 
@@ -108,7 +111,10 @@ class Command(BaseCommand):
             defaults={"first_name": "Meera", "last_name": "Deshmukh"},
         )
         if p_created:
-            planner.set_password("fieldlink123")
+            if settings.DEMO_USERS_ENABLED:
+                planner.set_password("fieldlink123")
+            else:
+                planner.set_unusable_password()
             planner.save()
         planner.groups.add(Group.objects.get(name="Planner"))
 

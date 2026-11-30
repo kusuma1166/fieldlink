@@ -1,11 +1,24 @@
 """Integration tests covering RBAC, seed_demo, capture, linking, review, and dashboard APIs."""
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.test import override_settings
 from django.urls import reverse
 
 from apps.capture.models import ProgressEntry
 from apps.schedule.models import Activity, Project
+
+
+@pytest.mark.django_db(transaction=True)
+def test_production_seed_demo_does_not_create_shared_passwords():
+    with override_settings(DEMO_USERS_ENABLED=False):
+        call_command("seed_demo")
+
+    User = get_user_model()
+    assert not User.objects.filter(username="admin").exists()
+    for username in ("site_engineer", "planner"):
+        assert not User.objects.get(username=username).has_usable_password()
 
 
 @pytest.mark.django_db

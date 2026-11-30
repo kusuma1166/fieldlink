@@ -54,6 +54,18 @@ Operational routes enforce `@login_required` and Django Group role checks (`/acc
 | `planner` | `fieldlink123` | Planner | Capture + confirm/reject review links, import schedules, simulate day |
 | `admin` | `admin123` | Project Manager (Superuser) | Full access + Django Admin |
 
+These credentials are for local development only. Production seeding creates unusable passwords for the demo engineer and planner accounts.
+
 ## Configuration
 
 Copy `.env.example` to `.env` to override defaults (`DATABASE_URL` for PostgreSQL, `LLM_API_KEY` for optional OpenAI-compatible JSON extraction + Vision OCR with automatic regex/`pytesseract` fallback, `USE_EMBEDDINGS=True` for optional `sentence-transformers` scoring, or delay/linking thresholds).
+
+## Deploy to Render
+
+The repository includes a Render Blueprint (`render.yaml`) for a free web service and PostgreSQL database in Singapore. To deploy:
+
+1. In the [Render Dashboard](https://dashboard.render.com/blueprints), create a Blueprint Instance and connect `kusuma1166/fieldlink`.
+2. Apply the Blueprint. It builds static files, runs migrations, seeds the demo project, and creates the `admin` superuser with a generated password.
+3. In the Render service's environment settings, reveal `DJANGO_SUPERUSER_PASSWORD` to sign in at `/accounts/login/`.
+
+Render's free PostgreSQL databases expire after 30 days, and free web services may sleep when idle. Upgrade the database for persistent long-term use; uploaded media also requires persistent storage.
