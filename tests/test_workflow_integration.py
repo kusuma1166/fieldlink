@@ -10,6 +10,20 @@ from apps.capture.models import ProgressEntry
 from apps.schedule.models import Activity, Project
 
 
+def test_login_only_displays_demo_credentials_when_enabled(client):
+    with override_settings(DEMO_USERS_ENABLED=True):
+        demo_response = client.get(reverse("login"))
+    assert b"Quick Workspace Accounts" in demo_response.content
+    assert b"admin123" in demo_response.content
+
+    with override_settings(DEMO_USERS_ENABLED=False):
+        production_response = client.get(reverse("login"))
+
+    assert production_response.status_code == 200
+    assert b"Quick Workspace Accounts" not in production_response.content
+    assert b"admin123" not in production_response.content
+
+
 @pytest.mark.django_db(transaction=True)
 def test_production_seed_demo_does_not_create_shared_passwords():
     with override_settings(DEMO_USERS_ENABLED=False):
