@@ -12,13 +12,10 @@ services:
     plan: free
     region: singapore
     buildCommand: bash build.sh
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    startCommand: >-
+      python manage.py bootstrap_deployment &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /accounts/login/
-    initialDeployHook: >-
-      python manage.py seed_demo &&
-      python manage.py createsuperuser --noinput
-      --username "$DJANGO_SUPERUSER_USERNAME"
-      --email "$DJANGO_SUPERUSER_EMAIL"
     envVars:
       - key: DATABASE_URL
         fromDatabase:

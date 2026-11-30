@@ -1,0 +1,38 @@
+"""Initialize a new production database and create its configured administrator."""
+
+from __future__ import annotations
+
+import os
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import BaseCommand, CommandError
+
+from apps.schedule.models import Project
+
+
+class Command(BaseCommand):
+    help = "Seed a new production database and create its configured administrator."
+
+    def handle(self, *args, **options):
+        if settings.DEMO_USERS_ENABLED:
+            raise CommandError("Use production settings with demo users disabled.")
+
+        username = os.environ.get("DJANGO_SUPERUSER_USERNAME", "admin")
+        email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "")
+        password = os.environ.get("DJANGO_SUPERUSER_PASSWORD")
+        if not email or not password:
+            raise CommandError("DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD must be set.")
+
+        if not Project.objects.exists():
+            call_command("seed_demo")
+
+        User = get_user_model()
+        administrator = User.objects.filter(username=username).first()
+        if administrator is not None:
+            if not administrator.is_superuser:
+                raise CommandError(f"User {username!r} exists but is not a superuser.")
+            return
+
+        User.objects.create_superuser(username, email, password)

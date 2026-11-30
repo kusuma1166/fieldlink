@@ -21,6 +21,25 @@ def test_production_seed_demo_does_not_create_shared_passwords():
         assert not User.objects.get(username=username).has_usable_password()
 
 
+@pytest.mark.django_db(transaction=True)
+def test_deployment_bootstrap_seeds_once_and_creates_admin(monkeypatch):
+    monkeypatch.setenv("DJANGO_SUPERUSER_USERNAME", "deploy-admin")
+    monkeypatch.setenv("DJANGO_SUPERUSER_EMAIL", "deploy-admin@example.com")
+    monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "generated-test-password")
+
+    with override_settings(DEMO_USERS_ENABLED=False):
+        call_command("bootstrap_deployment")
+        initial_entry_count = ProgressEntry.objects.count()
+        call_command("bootstrap_deployment")
+
+    User = get_user_model()
+    administrator = User.objects.get(username="deploy-admin")
+    assert administrator.is_superuser
+    assert administrator.check_password("generated-test-password")
+    assert Project.objects.count() == 1
+    assert ProgressEntry.objects.count() == initial_entry_count
+
+
 @pytest.mark.django_db
 def test_end_to_end_seed_capture_review_and_dashboard(client):
     call_command("seed_demo")
